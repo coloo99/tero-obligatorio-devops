@@ -1,0 +1,6 @@
+tero-dev-admin  healthy
+tero-dev-carts  healthy
+tero-dev-catalog  healthy
+tero-dev-checkout  healthy
+tero-dev-orders  healthy
+tero-dev-ui  healthy

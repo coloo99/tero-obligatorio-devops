@@ -1,0 +1,8 @@
+accesoPublico: false
+base: tero-dev-db
+cifrada: true
+grupoSeguridad:
+- sg-016cde0e68a1386e0
+subredes:
+- subnet-040d549bfb6700b29
+- subnet-014ee76d07bed3215
