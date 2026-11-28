@@ -32,7 +32,6 @@ La cobertura no se evalúa porque Tero no tiene tests unitarios (`sonar.coverage
 
 ## Hallazgos importantes
 
-
 | Hallazgo | Servicio | Severidad | Acción |
 | --- | --- | --- | --- |
 | Descarga con curl que sigue redirecciones sin exigir HTTPS (`ci.yml`, instalación de Gitleaks) | Pipeline | Seguridad · media | Se fuerza HTTPS y TLS 1.2 (`--proto '=https' --tlsv1.2`) y que falle ante errores HTTP (`-f`) |
@@ -50,5 +49,7 @@ El quality gate aprobó en el PR #44 y en `main`: el código nuevo de la Fase 2 
 Al cierre de la Fase 2, los números del código total no habían cambiado (10 issues de seguridad, 31 de confiabilidad y 6 de mantenibilidad): son problemas heredados del código original de Tero y de los Dockerfiles, que esa fase no tenía como objetivo. Las líneas bajaron de 3,7 mil a 3,2 mil porque dejaron de analizarse archivos de terceros.
 
 Los 10 issues de seguridad se corrigieron en el PR #46 (24/11/2026): seis estaban en los Dockerfiles y en el `app.ts` de admin y ui, y cuatro eran URLs `http://` en ui. Seguridad pasó a 0 issues y nota A, y el total bajó de 41 a 31. Se corrigieron en código, sin marcarlos como aceptados en SonarCloud.
+
+En el PR #48 (Fase 3, 28/11/2026) SonarCloud analizó por primera vez el Terraform de `infra/`. Ya no lo reporta como security hotspots sino como issues: marcó 4 de seguridad en `infra/envs/main.tf` (dos balanceadores sin access logs y dos listeners en HTTP), la nota de seguridad del código nuevo bajó a C y el quality gate falló. Los 4 son decisiones impuestas por el Learner Lab, así que se aceptaron en SonarCloud con su justificación (registrada en `seguridad.md`) y el gate pasó con 0 issues nuevos y 4 aceptados. A diferencia del PR #46, acá no se corrigieron en código: no hay forma de tener HTTPS sin dominio ni certificado, y los access logs quedan como mejora para una cuenta real.
 
 Recomendaciones para Tero: corregir los 31 issues de confiabilidad; mantener el gate sobre código nuevo para que la deuda no crezca; y agregar tests unitarios para poder medir cobertura.
