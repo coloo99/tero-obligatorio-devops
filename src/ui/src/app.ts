@@ -37,5 +37,9 @@ app.use(express.static(path.join(__dirname, '../public')));
 
 app.get('/health', (_req, res) => res.send('OK'));
 
+// Versión desplegada: el SHA corto del commit, grabado en la imagen al construirla.
+// Sirve para comprobar que en cada ambiente corre la misma imagen.
+app.get('/version', (_req, res) => res.json({ version: process.env.APP_VERSION || 'local' }));
+
 const port = parseInt(process.env.PORT || '8080', 10);
 app.listen(port, () => console.log(`UI listening on :${port}`));

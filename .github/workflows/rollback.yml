@@ -1,0 +1,36 @@
+# Rollback manual: vuelve a desplegar en un ambiente un tag anterior que sigue en ECR
+# (se guardan las últimas 20 imágenes de cada servicio).
+# Usa el mismo despliegue que el CD (desplegar.yml), así que Test y Prod también
+# piden aprobación. Procedimiento completo en docs/runbooks/rollback.md.
+
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: Ambiente
+        type: choice
+        options: [dev, test, prod]
+        required: true
+      tag:
+        description: Tag a desplegar (SHA corto de 7 caracteres que esté en ECR)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# Mismo grupo que el CD: un rollback espera a que termine cualquier despliegue en curso.
+concurrency:
+  group: cd
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: rollback
+    uses: ./.github/workflows/desplegar.yml
+    with:
+      ambiente: ${{ inputs.ambiente }}
+      tag: ${{ inputs.tag }}
+    secrets: inherit
