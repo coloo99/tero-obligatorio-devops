@@ -1,0 +1,144 @@
+# Entrega continua de Tero.
+# Las imágenes se construyen una sola vez, con el SHA corto del commit como tag, y ese
+# mismo tag se promueve de Dev a Test y de Test a Prod: lo que se probó es lo que llega
+# a producción.
+#
+#   ci → publicar (6 imágenes) → dev → [aprobación] test + Newman → [aprobación] prod
+#
+# Corre en cada push a main que cambie código; los cambios que son solo de docs/ o de
+# archivos .md no despliegan.
+
+name: CD
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un despliegue nunca se corta a la mitad: una corrida nueva espera a que termine la anterior.
+concurrency:
+  group: cd
+  cancel-in-progress: false
+
+jobs:
+  # Los mismos controles que en el PR, ahora sobre el commit que quedó en main.
+  ci:
+    name: ci
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+
+  version:
+    name: version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - id: tag
+        run: |
+          echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "Tag de esta versión: ${GITHUB_SHA::7}"
+
+  # Construye, escanea y sube cada imagen. Si Trivy encuentra CRITICAL o HIGH,
+  # la imagen no se sube y no se despliega nada.
+  publicar:
+    name: publicar (${{ matrix.servicio }})
+    needs: [ci, version]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - servicio: ui
+            carpeta: src/ui
+          - servicio: catalog
+            carpeta: src/catalog
+          - servicio: carts
+            carpeta: src/cart
+          - servicio: checkout
+            carpeta: src/checkout
+          - servicio: orders
+            carpeta: src/orders
+          - servicio: admin
+            carpeta: src/admin
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+      AWS_DEFAULT_REGION: us-east-1
+      TAG: ${{ needs.version.outputs.tag }}
+      SERVICIO: ${{ matrix.servicio }}
+      CARPETA: ${{ matrix.carpeta }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Entrar a ECR
+        id: ecr
+        run: |
+          registro="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-1.amazonaws.com"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registro"
+          echo "imagen=$registro/tero-$SERVICIO:$TAG" >> "$GITHUB_OUTPUT"
+          # Los tags son inmutables: si se vuelve a correr el pipeline, la imagen ya está.
+          if aws ecr describe-images --repository-name "tero-$SERVICIO" --image-ids imageTag="$TAG" > /dev/null 2>&1; then
+            echo "tero-$SERVICIO:$TAG ya está en ECR: no se vuelve a construir"
+            echo "existe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "existe=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Construir la imagen
+        if: steps.ecr.outputs.existe == 'false'
+        env:
+          IMAGEN: ${{ steps.ecr.outputs.imagen }}
+        run: docker build --build-arg APP_VERSION="$TAG" -t "$IMAGEN" "$CARPETA"
+
+      - name: Escanear la imagen
+        if: steps.ecr.outputs.existe == 'false'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.ecr.outputs.imagen }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: false
+          exit-code: "1"
+          trivyignores: .trivyignore
+
+      - name: Subir a ECR
+        if: steps.ecr.outputs.existe == 'false'
+        env:
+          IMAGEN: ${{ steps.ecr.outputs.imagen }}
+        run: docker push "$IMAGEN"
+
+  dev:
+    name: dev
+    needs: [version, publicar]
+    uses: ./.github/workflows/desplegar.yml
+    with:
+      ambiente: dev
+      tag: ${{ needs.version.outputs.tag }}
+    secrets: inherit
+
+  # Quality gate entre ambientes: si Newman falla contra Test, Prod no se despliega.
+  test:
+    name: test
+    needs: [version, dev]
+    uses: ./.github/workflows/desplegar.yml
+    with:
+      ambiente: test
+      tag: ${{ needs.version.outputs.tag }}
+      newman: true
+    secrets: inherit
+
+  prod:
+    name: prod
+    needs: [version, test]
+    uses: ./.github/workflows/desplegar.yml
+    with:
+      ambiente: prod
+      tag: ${{ needs.version.outputs.tag }}
+    secrets: inherit

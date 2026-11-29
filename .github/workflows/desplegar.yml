@@ -1,0 +1,78 @@
+# Despliega en un ambiente un tag que ya está en ECR. Lo llaman cd.yml (Dev, Test y Prod)
+# y rollback.yml, así que el despliegue normal y el rollback hacen exactamente lo mismo.
+# Test y Prod tienen aprobación obligatoria (Settings → Environments): el job no
+# arranca hasta que la cuenta revisora lo aprueba.
+
+name: Desplegar
+
+on:
+  workflow_call:
+    inputs:
+      ambiente:
+        description: dev, test o prod
+        type: string
+        required: true
+      tag:
+        description: SHA corto (7 caracteres) de las imágenes a desplegar
+        type: string
+        required: true
+      newman:
+        description: Correr los tests de integración contra el ambiente después del despliegue
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  desplegar:
+    name: ${{ inputs.ambiente }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.ambiente }}
+      url: ${{ steps.desplegar.outputs.url }}
+    env:
+      # Credenciales del Learner Lab, cargadas con scripts/cargar-credenciales-github.sh
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+      AWS_DEFAULT_REGION: us-east-1
+      # Los inputs pasan por variables de entorno y no directo al script (evita inyección).
+      AMBIENTE: ${{ inputs.ambiente }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Terraform
+        # La misma versión que se usa en local, para que el estado sea compatible.
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSfL -o terraform.zip https://releases.hashicorp.com/terraform/1.17.1/terraform_1.17.1_linux_amd64.zip
+          unzip -q terraform.zip terraform -d "$RUNNER_TEMP"
+          rm terraform.zip
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Desplegar ${{ inputs.ambiente }}
+        id: desplegar
+        run: bash scripts/cd/desplegar.sh "$AMBIENTE" "$TAG"
+
+      - uses: actions/setup-node@v4
+        if: inputs.newman
+        with:
+          node-version: "22"
+
+      - name: Tests de integración contra ${{ inputs.ambiente }} (Newman)
+        if: inputs.newman
+        env:
+          URL: ${{ steps.desplegar.outputs.url }}
+        run: |
+          npm install --global --ignore-scripts newman@6.2.3
+          newman run tests/newman/tero.postman_collection.json \
+            --env-var "baseUrl=$URL" \
+            --reporters cli,junit --reporter-junit-export "newman-$AMBIENTE.xml"
+
+      - name: Guardar el reporte de Newman
+        if: always() && inputs.newman
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-${{ inputs.ambiente }}
+          path: newman-${{ inputs.ambiente }}.xml

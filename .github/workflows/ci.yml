@@ -1,5 +1,6 @@
 # Integracion continua de Tero.
-# Corre en cada Pull Request hacia main y en cada push a main.
+# Corre en cada Pull Request hacia main. En cada push a main la llama el CD (cd.yml)
+# como primer paso, antes de publicar las imagenes.
 # Cada job es un control (quality gate): si cualquiera falla, el PR no se puede mergear.
 
 name: CI
@@ -7,8 +8,7 @@ name: CI
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
