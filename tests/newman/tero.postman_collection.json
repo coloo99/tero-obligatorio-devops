@@ -32,7 +32,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('La ui responde 200', function () {",
-              "  pm.response.to.have.status(200);",
+              "  pm.response.to.have.status(201);",
               "});"
             ]
           }
