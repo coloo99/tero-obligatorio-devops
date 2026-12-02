@@ -40,6 +40,7 @@ import (
 // @BasePath /
 
 func main() {
+	configurarLogs()
 	ctx := context.Background()
 
 	_, otelPresent := os.LookupEnv("OTEL_SERVICE_NAME")
@@ -73,9 +74,7 @@ func main() {
 	}
 
 	r := gin.New()
-	r.Use(gin.LoggerWithConfig(gin.LoggerConfig{
-		SkipPaths: []string{"/health"},
-	}))
+	r.Use(logPedidos("/health"))
 
 	p := ginprometheus.NewPrometheus("gin")
 	p.Use(r)

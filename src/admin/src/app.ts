@@ -4,10 +4,13 @@ import jwt from 'jsonwebtoken';
 import { Pool } from 'pg';
 import crypto from 'crypto';
 import path from 'path';
+import { log, logPedidos } from './log';
 
 const app = express();
 // No anunciar "X-Powered-By: Express": no dar pistas de versión a un atacante.
 app.disable('x-powered-by');
+// Una línea JSON por pedido (ver log.ts).
+app.use(logPedidos);
 app.use(express.json());
 app.use(cookieParser());
 
@@ -16,7 +19,7 @@ app.use(cookieParser());
 function requiredEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
-    console.error(`Falta la variable de entorno obligatoria ${name}`);
+    log('error', `Falta la variable de entorno obligatoria ${name}`);
     process.exit(1);
   }
   return value;
@@ -164,4 +167,4 @@ app.get('*', (_req: Request, res: Response): void => {
 });
 
 const port = parseInt(process.env.PORT || '8080');
-app.listen(port, () => console.log(`Admin listening on :${port}`));
+app.listen(port, () => log('info', `Admin listening on :${port}`));

@@ -15,3 +15,9 @@ variable "environments" {
   type        = list(string)
   default     = ["dev", "test", "prod"]
 }
+
+variable "alert_email" {
+  description = "Mail que recibe las alertas de CloudWatch. Se pasa con -var al aplicar: no se guarda en el repo"
+  type        = string
+  sensitive   = true
+}

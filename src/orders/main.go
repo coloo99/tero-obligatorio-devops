@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
@@ -58,6 +59,7 @@ type CreateOrderRequest struct {
 var db *gorm.DB
 
 func main() {
+	configurarLogs()
 	dsn := buildDSN()
 
 	var err error
@@ -66,7 +68,7 @@ func main() {
 		if err == nil {
 			break
 		}
-		fmt.Printf("Waiting for PostgreSQL... (%v)\n", err)
+		slog.Warn("Esperando a PostgreSQL", "error", err.Error())
 		time.Sleep(5 * time.Second)
 	}
 	if err != nil {
@@ -77,7 +79,8 @@ func main() {
 		log.Fatal("Failed to migrate schema:", err)
 	}
 
-	r := gin.Default()
+	r := gin.New()
+	r.Use(gin.Recovery(), logPedidos("/health"))
 
 	p := ginprometheus.NewPrometheus("gin")
 	p.Use(r)

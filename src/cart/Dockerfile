@@ -20,4 +20,5 @@ COPY --from=build /opt/venv /opt/venv
 COPY app ./app
 USER 10001
 EXPOSE 8080
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
+# --no-access-log: los pedidos los registra en JSON el middleware de app/main.py.
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --no-access-log"]

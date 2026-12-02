@@ -22,3 +22,8 @@ output "db_init_task_definition_arn" {
   description = "Definición de la tarea que crea catalogdb, cartdb y la tabla del carrito"
   value       = aws_ecs_task_definition.db_init.arn
 }
+
+output "db_identifier" {
+  description = "Identificador de la instancia de PostgreSQL (dimensión de sus métricas)"
+  value       = aws_db_instance.this.identifier
+}

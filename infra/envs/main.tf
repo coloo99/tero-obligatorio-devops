@@ -363,3 +363,24 @@ module "service" {
 
   depends_on = [terraform_data.workspace_guard]
 }
+
+# ── Observabilidad ───────────────────────────────────────────────────────────
+# Dashboard, alarmas y consulta de errores. Las alarmas avisan al topic de SNS
+# de infra/shared, que tiene el mail suscripto.
+
+data "aws_sns_topic" "alertas" {
+  name = "tero-alertas"
+}
+
+module "observability" {
+  source = "../modules/observability"
+
+  name            = local.name
+  region          = var.region
+  alb_arn_suffix  = aws_lb.public.arn_suffix
+  cluster_name    = aws_ecs_cluster.this.name
+  services        = [for s in module.service : s.service_name]
+  log_group_names = [for s in module.service : s.log_group_name]
+  db_identifier   = module.data.db_identifier
+  alarm_topic_arn = data.aws_sns_topic.alertas.arn
+}
