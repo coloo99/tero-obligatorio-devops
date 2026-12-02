@@ -1,11 +1,15 @@
 import express from 'express';
 import path from 'path';
 import { createProxyMiddleware } from 'http-proxy-middleware';
+import { log, logPedidos } from './log';
 
 const app = express();
 
 // No anunciar "X-Powered-By: Express": no dar pistas de versión a un atacante.
 app.disable('x-powered-by');
+
+// Una línea JSON por pedido (ver log.ts).
+app.use(logPedidos);
 
 // Las direcciones de los servicios internos se leen solo de variables de entorno
 // (docker-compose en local, definición de la tarea en ECS). Sin valor por defecto:
@@ -13,7 +17,7 @@ app.disable('x-powered-by');
 function requiredEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
-    console.error(`Falta la variable de entorno obligatoria ${name}`);
+    log('error', `Falta la variable de entorno obligatoria ${name}`);
     process.exit(1);
   }
   return value;
@@ -42,4 +46,4 @@ app.get('/health', (_req, res) => res.send('OK'));
 app.get('/version', (_req, res) => res.json({ version: process.env.APP_VERSION || 'local' }));
 
 const port = parseInt(process.env.PORT || '8080', 10);
-app.listen(port, () => console.log(`UI listening on :${port}`));
+app.listen(port, () => log('info', `UI listening on :${port}`));

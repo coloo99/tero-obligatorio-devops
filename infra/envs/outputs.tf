@@ -29,3 +29,13 @@ output "redeploy_command" {
   description = "Comando que reinicia los servicios que usan PostgreSQL, para que se conecten después de db-init"
   value       = "for s in catalog carts orders admin; do aws ecs update-service --region ${var.region} --cluster ${aws_ecs_cluster.this.name} --service $s --force-new-deployment --query 'service.serviceName' --output text; done"
 }
+
+output "dashboard_url" {
+  description = "Dashboard del ambiente en la consola de CloudWatch"
+  value       = "https://${var.region}.console.aws.amazon.com/cloudwatch/home?region=${var.region}#dashboards/dashboard/${module.observability.dashboard_name}"
+}
+
+output "alarm_names" {
+  description = "Alarmas del ambiente"
+  value       = module.observability.alarm_names
+}

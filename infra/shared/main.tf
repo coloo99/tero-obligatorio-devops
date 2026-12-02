@@ -47,3 +47,19 @@ resource "aws_secretsmanager_secret" "admin" {
   description             = "ADMIN_USERNAME, ADMIN_PASSWORD y ADMIN_JWT_SECRET del admin de Tero (${each.key})"
   recovery_window_in_days = 7
 }
+
+# Aviso de las alarmas de CloudWatch por mail. Va en shared y no en cada ambiente
+# porque shared no se destruye cada noche: la suscripción se confirma una sola vez.
+# Sin cifrado (Trivy AWS-0095): la clave administrada aws/sns no deja publicar a
+# CloudWatch y una clave propia de KMS no se justifica para avisos que solo traen el
+# nombre y el estado de una alarma, sin datos de Tero. Detalle en docs/informes/seguridad.md.
+#trivy:ignore:AWS-0095
+resource "aws_sns_topic" "alertas" {
+  name = "tero-alertas"
+}
+
+resource "aws_sns_topic_subscription" "alertas_mail" {
+  topic_arn = aws_sns_topic.alertas.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
+}
