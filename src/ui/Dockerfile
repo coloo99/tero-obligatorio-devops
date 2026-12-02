@@ -10,8 +10,10 @@ RUN npm run build && npm prune --omit=dev
 
 # Etapa 2: imagen final con solo lo necesario para ejecutar, usuario no-root
 FROM node:22-alpine
+# apk upgrade: parches de seguridad de Alpine publicados después de la imagen base (busybox, openssl).
 # Sin npm, npx, yarn ni corepack: la app no los usa al ejecutar y traen dependencias con CVE
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
  && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 # El CD pasa el SHA corto del commit; en local queda "local". Lo devuelve /version.
 ARG APP_VERSION=local

@@ -38,5 +38,8 @@
     "tsconfig-paths": "4.2.0",
     "typescript": "^5.8.3"
   },
-  "packageManager": "yarn@4.11.0"
+  "packageManager": "yarn@4.11.0",
+  "resolutions": {
+    "cross-spawn": "^7.1.0"
+  }
 }
