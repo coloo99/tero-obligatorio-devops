@@ -66,3 +66,20 @@ SonarCloud también analiza `infra/` y en el PR de la Fase 3 marcó 4 issues de 
 | 28/11/2026 | SonarCloud | Balanceador interno sin access logs (`aws_lb.internal`, línea 183) | Media | Infraestructura | Mismo motivo que el anterior | Aceptado |
 | 28/11/2026 | SonarCloud | Tráfico sin cifrar en los listeners del balanceador público (línea 171) | Baja | Infraestructura | Misma excepción que Trivy AWS-0054: sin dominio ni certificado de ACM en el Learner Lab | Aceptado |
 | 28/11/2026 | SonarCloud | Tráfico sin cifrar en el listener del balanceador interno (línea 199) | Baja | Infraestructura | Misma excepción que Trivy AWS-0054; el tráfico no sale de la VPC | Aceptado |
+
+## Vulnerabilidades nuevas en las imágenes de Node (PR #53, 02/12/2026)
+
+El PR de la Fase 5 no cambiaba dependencias, pero Trivy frenó `sca` y las imágenes de ui, admin y checkout por vulnerabilidades publicadas después de la Fase 4. Es el escaneo funcionando como se espera: bloquea lo nuevo aunque el código no cambie.
+
+| Fecha | Herramienta | Hallazgo (CVE o regla) | Severidad | Servicio | Acción | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| 02/12/2026 | Trivy image | CVE-2026-140044 en busybox y ssl_client 1.37.0-r31 (imagen base `node:22-alpine`) | HIGH | admin, checkout, ui | `apk upgrade --no-cache` en la imagen final de los tres Dockerfiles: sube a 1.37.0-r32. Mismo criterio que ya usaba carts | Corregido |
+| 02/12/2026 | Trivy image | CVE-2026-107494 y CVE-2026-124709 en libcrypto3 y libssl3 3.5.9-r0 (OpenSSL) | HIGH | admin, checkout, ui | El mismo `apk upgrade`: sube a 3.5.10-r0 | Corregido |
+| 02/12/2026 | Trivy fs e image | CVE-2026-137199 en cross-spawn 7.0.6 (dependencia indirecta) | CRITICAL | checkout | `resolutions` con `cross-spawn` `^7.1.0` en `src/checkout/package.json`; el `yarn.lock` queda en 7.1.2 | Corregido |
+
+## Topic de alertas sin cifrado (PR #53, 02/12/2026)
+
+| Fecha | Herramienta | Hallazgo (CVE o regla) | Severidad | Servicio | Acción | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| 02/12/2026 | Trivy config | AWS-0095: topic de SNS `tero-alertas` sin cifrado (`infra/shared/main.tf`) | HIGH | Infraestructura | Con la clave administrada `aws/sns`, CloudWatch no puede publicar en el topic; una clave propia de KMS no se justifica para avisos que solo traen el nombre y el estado de una alarma, sin datos de Tero. Excepción con `#trivy:ignore:AWS-0095` | Aceptado |
+| 02/12/2026 | SonarCloud | `terraform:S6327`: el mismo topic sin cifrado (línea 57) | Baja | Infraestructura | Misma justificación que AWS-0095. Aceptado en SonarCloud con comentario | Aceptado |
