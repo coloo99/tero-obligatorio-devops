@@ -1,0 +1,22 @@
+{
+  "version": "0",
+  "id": "00000000-0000-0000-0000-000000000002",
+  "detail-type": "ECR Image Scan",
+  "source": "aws.ecr",
+  "account": "123456789012",
+  "time": "2026-12-03T17:45:00Z",
+  "region": "us-east-1",
+  "resources": ["arn:aws:ecr:us-east-1:123456789012:repository/tero-ui"],
+  "detail": {
+    "scan-status": "COMPLETE",
+    "repository-name": "tero-ui",
+    "image-digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "image-tags": ["prueba0"],
+    "finding-severity-counts": {
+      "CRITICAL": 1,
+      "HIGH": 2,
+      "MEDIUM": 4,
+      "LOW": 3
+    }
+  }
+}
