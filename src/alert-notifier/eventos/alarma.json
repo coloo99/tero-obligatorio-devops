@@ -1,0 +1,17 @@
+{
+  "Records": [
+    {
+      "EventSource": "aws:sns",
+      "EventVersion": "1.0",
+      "EventSubscriptionArn": "arn:aws:sns:us-east-1:123456789012:tero-alertas:00000000-0000-0000-0000-000000000000",
+      "Sns": {
+        "Type": "Notification",
+        "MessageId": "00000000-0000-0000-0000-000000000001",
+        "TopicArn": "arn:aws:sns:us-east-1:123456789012:tero-alertas",
+        "Subject": "ALARM: \"tero-dev-latencia-alta\" in US East (N. Virginia)",
+        "Message": "{\"AlarmName\":\"tero-dev-latencia-alta\",\"AlarmDescription\":\"Tiempo de respuesta p95 de la tienda mayor a 1 segundo en 3 de los ultimos 5 minutos. Runbook: docs/runbooks/alarma-latencia.md\",\"AWSAccountId\":\"123456789012\",\"NewStateValue\":\"ALARM\",\"NewStateReason\":\"Threshold Crossed: 3 out of the last 5 datapoints were greater than the threshold (1.0).\",\"StateChangeTime\":\"2026-12-03T17:30:00.000+0000\",\"Region\":\"US East (N. Virginia)\",\"OldStateValue\":\"OK\"}",
+        "Timestamp": "2026-12-03T17:30:00.123Z"
+      }
+    }
+  ]
+}

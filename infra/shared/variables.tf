@@ -17,7 +17,13 @@ variable "environments" {
 }
 
 variable "alert_email" {
-  description = "Mail que recibe las alertas de CloudWatch. Se pasa con -var al aplicar: no se guarda en el repo"
+  description = "Mail que recibe las alertas de CloudWatch y los avisos de la Lambda. Se pasa con -var al aplicar: no se guarda en el repo"
   type        = string
   sensitive   = true
+}
+
+variable "repo_url" {
+  description = "Repositorio de GitHub: la Lambda arma con él el link al runbook de cada alarma"
+  type        = string
+  default     = "https://github.com/coloo99/tero-obligatorio-devops"
 }

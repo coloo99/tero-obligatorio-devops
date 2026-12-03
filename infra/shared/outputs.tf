@@ -12,3 +12,13 @@ output "alerts_topic_arn" {
   description = "Topic de SNS al que avisan las alarmas de los tres ambientes"
   value       = aws_sns_topic.alertas.arn
 }
+
+output "notifier_function_name" {
+  description = "Lambda que arma los avisos de alarmas y escaneos de ECR"
+  value       = aws_lambda_function.notifier.function_name
+}
+
+output "notifications_topic_arn" {
+  description = "Topic de SNS donde la Lambda publica los avisos"
+  value       = aws_sns_topic.notificaciones.arn
+}
