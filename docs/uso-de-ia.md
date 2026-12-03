@@ -36,6 +36,12 @@ La IA se equivocó varias veces; se detectó al ejecutar o al revisar, y se corr
 - **Dio por vigentes las credenciales de AWS en GitHub** cuando solo se habían renovado las de la PC. El CD falló con `ExpiredToken` y se agregó al plan recargarlas antes de cada merge.
 - **Omisiones del plan:** el job `iac` no figuraba en ningún paso de la Fase 3, faltaban descripciones en 27 variables de Terraform y un comentario de `rds.force_ssl` no coincidía con el código. Se detectaron en las revisiones.
 
+## Riesgos considerados
+
+- **Respuestas incorrectas ("alucinaciones"):** se trataron como un riesgo real; por eso nada se aceptó sin ejecutarlo o contrastarlo con el código y la documentación oficial. La sección anterior lista los errores que aparecieron.
+- **Privacidad y secretos:** no se compartieron contraseñas ni claves con la herramienta. Las credenciales del admin se generan con `openssl rand` en la terminal y van directo a Secrets Manager; la falla de catalog con la contraseña de RDS se diagnosticó sin mostrar la contraseña.
+- **Autoría y comprensión:** cada archivo generado se revisó antes del commit y se explica en los ADRs, los runbooks y el banco de preguntas de la defensa. Lo que no se entendía se preguntó hasta poder explicarlo con palabras propias.
+
 ## Conclusión
 
 La IA aceleró sobre todo la escritura de código repetitivo (Dockerfiles, YAML, Terraform), la lectura de logs largos y la redacción de la documentación. Las decisiones de diseño, la ejecución en AWS, la revisión de cada salida y la aprobación de cada cambio fueron mías. Lo que sostiene el trabajo no es que lo haya propuesto la IA, sino que pasó por el pipeline, por una revisión y por una prueba real.

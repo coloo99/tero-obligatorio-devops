@@ -190,7 +190,7 @@ Después hay que confirmar las dos suscripciones que llegan por mail (`tero-aler
 ### Con el pipeline (lo normal)
 
 ```text
-PR a main → CI (13 checks) → revisión y merge
+PR a main → CI (12 jobs + check de SonarCloud) → revisión y merge
           → CD: ci → publicar 6 imágenes en ECR (tag = SHA corto) → Dev
                 → [aprobación] Test + Newman → [aprobación] Prod
 ```
