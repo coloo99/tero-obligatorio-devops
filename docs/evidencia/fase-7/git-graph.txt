@@ -1,0 +1,69 @@
+*   126071b Merge pull request #56 from coloo99/docs/fase-6
+|\  
+| * 098423b Docs: decisiones, seguridad y bitácora de la Fase 6
+| * a4e463d Docs: evidencia, decisiones y bitácora de la Fase 6
+|/  
+*   eb57203 Merge pull request #55 from coloo99/feature/notifier
+|\  
+| * 5e09733 probar.py: solo abre los eventos de la carpeta eventos/
+| * d6a2f41 Lambda alert-notifier: avisos claros de alarmas y de escaneos de ECR
+| * 8fe8080 Docs: bitácora y tablero del cierre de la Fase 5
+|/  
+*   99cb214 Merge pull request #54 from coloo99/docs/fase-5
+|\  
+| * 696033f Docs: runbooks de alarmas, evidencia, decisiones y bitácora de la Fase 5
+|/  
+*   4ce6ff3 Merge pull request #53 from coloo99/feature/observabilidad
+|\  
+| * 82ef226 Seguridad: parches de Alpine en las imágenes de Node y cross-spawn 7.1.2 en checkout
+| * 9e40411 Observabilidad: logs en JSON, dashboard, alarmas con aviso por mail y consulta de errores
+| * 0cbbe9f Docs: bitácora y tablero del cierre de la Fase 4
+|/  
+*   26557b6 Merge pull request #52 from coloo99/docs/fase-4
+|\  
+| * 056cafa Docs: runbooks de rollback y rotación, evidencia, decisiones y bitácora de la Fase 4
+|/  
+*   1c907f2 Merge pull request #51 from coloo99/feature/cd-rollback
+|\  
+| * 7c70f65 ui: texto del pie
+|/  
+*   491d557 Merge pull request #49 from coloo99/feature/cd
+|\  
+| * 085e207 CD: promover la misma imagen de Dev a Test y Prod, rollback y /version
+| * 5189cc7 Docs: evidencia del cierre de la Fase 3
+|/  
+*   ac80321 Merge pull request #48 from coloo99/feature/terraform
+|\  
+| * daf0c85 Docs: issues de SonarCloud del Terraform aceptados con justificación
+| * 4cbd5f4 Docs: evidencia del despliegue en Dev, decisiones de la Fase 3 y bitácora
+| * 68c594f fix(catalog): leer la contraseña de la base sin expandir $
+| * 99a8eb3 IaC: correcciones y excepciones justificadas del escaneo de Trivy
+| * 4f9ed63 CI: escaneo del Terraform con Trivy (job iac)
+| * 42f3f47 Terraform: ECR, red, datos y servicios de ECS por ambiente
+| * 82a1184 Terraform: ECR, red, datos y servicios de ECS por ambiente
+| * c33feeb Cierre del paso 3.0, bucket del estado y preparación única en el README
+|/  
+*   c7225b9 Merge pull request #46 from coloo99/fix/calidad-dockerfiles
+|\  
+| * e1e9b87 Seguridad: instalaciones sin scripts, lock con hashes en cart y sin cabecera X-Powered-By
+| * 9a64377 Evidencia y registro de cierre de la fase 2
+|/  
+*   77f3cf9 Merge pull request #44 from coloo99/feature/ci
+|\  
+| * cdff29c Evidencia de la proteccion de main
+| * 2c0d260 Bitacora del 21 y 22/11
+| * bb9c812 Evidencia de la prueba de Gitleaks
+| * 1cca53a Evidencia e informes del paso 2.6
+| * bd136fe CI: arreglo de hallazgos
+| * 1f28823 CI: herramientas con version fija y descargas seguras
+| * 07aaa03 CI: actions fijadas por SHA, excepciones de Gitleaks e informe de seguridad
+| * ae84681 CI: secretos, SAST, SCA, calidad, tests e imagenes
+| * 925ed3a Evidencia y registro de cierre de la fase 1
+|/  
+*   16c5400 Merge pull request #43 from coloo99/feature/hardening-contenedores
+|\  
+| * 25b99b0 Contenedores: multi-stage, imagen base minima, usuario no-root, dockerignore y DB/Redis sin puertos publicados
+| * c28d002 Contenedores: Dockerfiles multi-stage, dockerignore, lockfiles y compose sin puertos (sin probar todavia)
+| * 5f57242 Evidencia y registro de cierre de la fase 0
+|/  
+* a8cf19e Import inicial de Tero sin las credenciales

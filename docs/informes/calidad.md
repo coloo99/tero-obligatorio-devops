@@ -4,19 +4,20 @@ Análisis estático del código de Tero con SonarCloud (quality gate "Sonar way"
 
 ## Resultados de SonarCloud
 
-| Métrica | Inicial (21/11/2026) | Final |
-| --- | --- | --- |
-| Quality gate (Sonar way) | No calculado (primer análisis) | Aprobado (main, 24/11/2026) |
-| Seguridad | 10 issues · nota C | 0 issues · nota A (corregidos en el PR #46) |
-| Confiabilidad (bugs) | 31 issues · nota C | 31 issues · nota C |
-| Mantenibilidad (code smells) | 6 issues · nota A | 6 issues · nota A |
-| Security Hotspots | 0 | 0 |
-| Duplicación | 0,0 % | 0,0 % |
-| Cobertura | Sin datos (no hay tests unitarios) | Sin datos (no hay tests unitarios) |
-| Riesgos de dependencias | 153 · nota D | No figura en el resumen de main; las dependencias vulnerables se controlan con Trivy (ver seguridad.md) |
-| Líneas de código | 3,7 mil | 3,2 mil |
+| Métrica | Inicial (21/11/2026) | Después del PR #46 (24/11/2026) | Final (main, 03/12/2026) |
+| --- | --- | --- | --- |
+| Quality gate (Sonar way) | No calculado (primer análisis) | Aprobado | Aprobado |
+| Seguridad | 10 issues · nota C | 0 issues · nota A | 0 issues · nota A |
+| Confiabilidad | 31 issues · nota C | 31 issues · nota C | 37 issues · nota C (6 nuevos, ver abajo) |
+| Mantenibilidad (code smells) | 6 issues · nota A | 6 issues · nota A | 6 issues · nota A |
+| Security Hotspots | 0 | 0 | 0 |
+| Duplicación | 0,0 % | 0,0 % | 0,0 % |
+| Cobertura | Sin datos (no hay tests unitarios) | Sin datos | Sin datos |
+| Issues aceptados con justificación | — | 0 | 6 (Terraform, ver seguridad.md) |
+| Riesgos de dependencias | 153 · nota D | No figura en el resumen | 5 · nota C (las dependencias vulnerables se controlan con Trivy, ver seguridad.md) |
+| Líneas de código | 3,7 mil | 3,2 mil | 5,2 mil (con Terraform, workflows, scripts y la Lambda) |
 
-Evidencia: inicial en `docs/evidencia/fase-2/03-sonar-inicial.png` y `04-sonar-inicial-detalle.png`; final en `10-sonar-final.png` (código nuevo) y `10b-sonar-final.png` (código total); corrección de seguridad en `docs/evidencia/fase-3/00-sonar-dockerfiles.png` y `00b` (antes, 10 abiertos) y `00c-sonar-despues.png` y `00d` (después, los 10 en estado Fixed).
+Evidencia: final del 03/12 en `docs/evidencia/fase-7/02-sonar-final.png` (Overall Code) y `02b-sonar-confiabilidad.png` (issues de confiabilidad por fecha); inicial en `docs/evidencia/fase-2/03-sonar-inicial.png` y `04-sonar-inicial-detalle.png`; final en `10-sonar-final.png` (código nuevo) y `10b-sonar-final.png` (código total); corrección de seguridad en `docs/evidencia/fase-3/00-sonar-dockerfiles.png` y `00b` (antes, 10 abiertos) y `00c-sonar-despues.png` y `00d` (después, los 10 en estado Fixed).
 
 Nota: la página Overview mostraba 41 issues (31 después del PR #46) y la suma de las tres categorías daba 47, porque un mismo issue puede afectar a más de una categoría (por ejemplo, seguridad y confiabilidad).
 
@@ -42,7 +43,7 @@ La cobertura no se evalúa porque Tero no tiene tests unitarios (`sonar.coverage
 | Express expone su versión en la cabecera `X-Powered-By` (`app.ts` de admin y ui) | admin, ui | Seguridad · baja (2 issues) | `app.disable('x-powered-by')` |
 | URLs `http://` fijas como valor por defecto de los servicios internos (`ui/src/app.ts`) | ui | Seguridad · baja (4 issues) | Se quitan los valores por defecto: las URLs se leen solo de variables de entorno y, si falta una, el servicio no arranca. El tráfico es interno (red de Docker o VPC) y no sale a internet |
 
-## Interpretación y recomendaciones
+## Interpretación por fase
 
 El quality gate aprobó en el PR #44 y en `main`: el código nuevo de la Fase 2 tiene 0 issues, 0,0 % de duplicación y nota A en seguridad. El gate de "Sonar way" evalúa solo el código nuevo, así que no se puede empeorar lo que ya existe.
 
@@ -54,4 +55,20 @@ En el PR #48 (Fase 3, 28/11/2026) SonarCloud analizó por primera vez el Terrafo
 
 En la Fase 5 (2/12/2026), al probar las alarmas, apareció un defecto de confiabilidad en checkout: confirmar un checkout que no existe (`POST /checkout/<id>/submit`) devuelve **500** en vez de **404**. El servicio detecta el caso (escribe "Checkout not found" en su log) pero tira una excepción genérica que Nest convierte en error interno. Para el usuario es un error del servidor y para el monitoreo cuenta como una falla real: 30 de estos pedidos dispararon la alarma de 5xx (ver `docs/runbooks/alarma-5xx.md`). Corrección propuesta: lanzar `NotFoundException` en ese caso. No se corrigió en esta fase porque se usó para probar la alarma; queda registrado como deuda.
 
-Recomendaciones para Tero: corregir los 31 issues de confiabilidad y el 500 de checkout; mantener el gate sobre código nuevo para que la deuda no crezca; y agregar tests unitarios para poder medir cobertura.
+## Estado final (03/12/2026)
+
+El quality gate de `main` está aprobado. Seguridad y mantenibilidad tienen nota A, sin hotspots ni duplicación, sobre 5,2 mil líneas (casi el doble del inicio, por el Terraform, los workflows, los scripts y la Lambda). En los últimos 12 días entraron 2,9 mil líneas nuevas con 0,0 % de duplicación.
+
+Confiabilidad pasó de 31 a 37 issues. Los 31 son los heredados del código original (14 días de antigüedad, severidad media): casi todos de accesibilidad en los `index.html` de ui y admin (campos de formulario sin una etiqueta asociada), más `parseInt` en lugar de `Number.parseInt`, un contexto que no se reutiliza en `catalog/main.go` y una promesa sin `await` en `checkout/src/main.ts`.
+
+Los 6 nuevos son del código propio de la Fase 4 y tienen severidad alta: la regla de bash que pide `[[ ]]` en lugar de `[ ]` en las condiciones, 5 veces en `scripts/cd/desplegar.sh` y 1 en `scripts/cargar-credenciales-github.sh`. El gate de `main` siguió aprobado, pero son del proyecto y se corrigen: cambiar `[` por `[[` en las 6 líneas, en un PR aparte durante el ensayo de despliegue desde cero (Fase 8), porque un cambio en `scripts/` dispara el CD.
+
+Los 6 issues aceptados son los del Terraform (balanceadores sin access logs y en HTTP, y los dos topics de SNS sin cifrado), todos por límites del Learner Lab y justificados en `seguridad.md`.
+
+## Recomendaciones
+
+1. Corregir los 6 issues de bash (planificado para la Fase 8).
+2. Corregir los 31 issues de confiabilidad heredados, empezando por la accesibilidad de los formularios, y el 500 de checkout.
+3. Mantener el quality gate sobre código nuevo, para que la deuda no crezca.
+4. Agregar tests unitarios para poder medir cobertura y sumarla al gate.
+5. En una cuenta real, levantar las excepciones de infraestructura (HTTPS, access logs, cifrado de SNS) y revisar los 5 riesgos de dependencias que marca SonarCloud.
