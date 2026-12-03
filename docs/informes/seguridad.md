@@ -83,3 +83,11 @@ El PR de la Fase 5 no cambiaba dependencias, pero Trivy frenó `sca` y las imág
 | --- | --- | --- | --- | --- | --- | --- |
 | 02/12/2026 | Trivy config | AWS-0095: topic de SNS `tero-alertas` sin cifrado (`infra/shared/main.tf`) | HIGH | Infraestructura | Con la clave administrada `aws/sns`, CloudWatch no puede publicar en el topic; una clave propia de KMS no se justifica para avisos que solo traen el nombre y el estado de una alarma, sin datos de Tero. Excepción con `#trivy:ignore:AWS-0095` | Aceptado |
 | 02/12/2026 | SonarCloud | `terraform:S6327`: el mismo topic sin cifrado (línea 57) | Baja | Infraestructura | Misma justificación que AWS-0095. Aceptado en SonarCloud con comentario | Aceptado |
+
+## Lambda alert-notifier (PR #55, 03/12/2026)
+
+| Fecha | Herramienta | Hallazgo (CVE o regla) | Severidad | Servicio | Acción | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| 03/12/2026 | SonarCloud | Path traversal por argumento de línea de comandos en `src/alert-notifier/probar.py` | Alta | alert-notifier | El script abría cualquier archivo que se le pasara. Ahora solo acepta los `.json` de `eventos/` y abre el de esa lista, no la ruta recibida (commit 5e09733) | Corregido |
+| 03/12/2026 | Trivy config | AWS-0095: topic de SNS `tero-notificaciones` sin cifrado (`infra/shared/notifier.tf`) | HIGH | Infraestructura | Misma justificación que `tero-alertas`: los avisos no traen datos de Tero y una clave propia de KMS no se justifica en el lab. Excepción con `#trivy:ignore:AWS-0095` | Aceptado |
+| 03/12/2026 | SonarCloud | `terraform:S6327`: el mismo topic sin cifrado (línea 51) | Baja | Infraestructura | Misma justificación que AWS-0095. Aceptado en SonarCloud con comentario | Aceptado |
