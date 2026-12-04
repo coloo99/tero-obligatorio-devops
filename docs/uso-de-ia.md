@@ -4,19 +4,19 @@
 
 **Claude** (Anthropic), usado como asistente durante todo el proyecto: en el chat, con acceso a la carpeta del repo en mi PC. No se usó ninguna otra herramienta de IA. Cada sesión quedó registrada en la columna "Uso de IA" de la [bitácora](bitacora.md).
 
-## En qué se usó
+## En qué se usó y qué hice yo
 
-| Fase | Uso |
-| --- | --- |
-| 0 · Preparación | Análisis de la letra y del código de Tero; armado del plan de trabajo por fases; comparación del plan con el contenido del curso para usar las mismas herramientas (workspaces, ALB interno, Trivy para IaC); script de verificación de herramientas |
-| 1 · Contenedores | Dockerfiles multi-stage por lenguaje; regeneración de los lockfiles; comparación del tamaño de las imágenes; redacción de las decisiones de imágenes base |
-| 2 · Integración continua | Armado del workflow de CI y de los tests de Newman; lectura de los logs de cada corrida; actualización de dependencias y Dockerfiles para resolver los hallazgos de Trivy; redacción de `seguridad.md` |
-| 3 · Terraform | Generación del Terraform (módulos `network`, `data` y `ecs-service`, `infra/shared` e `infra/envs`) y explicación módulo por módulo; correcciones pedidas por SonarCloud y Trivy; diagnóstico de la falla de catalog con la contraseña de RDS a partir de los logs y del código de go-envconfig |
-| 4 · Entrega continua | Workflows de CD, despliegue y rollback; `desplegar.sh`; script de carga de credenciales; endpoint `/version`; configuración de los Environments por la API; diagnóstico del `ExpiredToken`; redacción de los runbooks de rollback y rotación |
-| 5 · Observabilidad | Logs en JSON en los 6 servicios; módulo `observability` (dashboard, alarmas y consulta guardada); topic de alertas; runbooks de las tres alarmas |
-| 6 · Lambda | Código de la Lambda, su prueba local y su Terraform; corrección del path traversal; diagnóstico del quality gate, del 429 de Trivy y del `ExpiredToken` |
-| 7 · Documentación | Borradores del README, de los diagramas, de los ADRs, de los informes, de estas lecciones y de este documento, a partir de la bitácora, las decisiones y el código |
-| Todas | Guía paso a paso, revisión de las salidas de los comandos y de las capturas, banco de preguntas para la defensa |
+| Fase | Uso de IA | Qué hice yo |
+| --- | --- | --- |
+| 0 · Preparación | Análisis de la letra y del código de Tero; armado del plan de trabajo organizándolo por fases | Instalé las herramientas, copié Tero sin el historial y sin credenciales, creé el repo y el tablero, y consulté al docente cómo hacer la revisión de PRs siendo uno solo |
+| 1 · Contenedores | Borradores de los Dockerfiles | Los probé con `docker compose` y una compra completa, regeneré los lockfiles, medí las imágenes antes y después, y revisé el PR #43 |
+| 2 · Integración continua | Armado del workflow de CI y lectura de los logs de las corridas | Configuré SonarCloud, los secrets y la protección de `main`; corregí las vulnerabilidades hasta dejar el CI en verde y probé que Gitleaks frena un secreto falso |
+| 3 · Terraform | Borrador del Terraform y explicación de cada módulo | Creé el bucket del estado, revisé cada `plan` antes de aplicarlo, verifiqué la RDS privada y el estado sin contraseñas, y encontré y borré un EKS olvidado que consumía saldo |
+| 4 · Entrega continua | Borradores de los workflows de CD y rollback, y de los runbooks | Configuré los Environments con aprobación, probé el gate con un test roto (PR #50), el rollback (3 min 47 s) y la rotación de la credencial del admin |
+| 5 · Observabilidad | Código de los logs en JSON y del módulo de observabilidad | Generé tráfico, disparé la alarma de 5xx a propósito y la diagnostiqué con el dashboard y los logs |
+| 6 · Lambda | Código de la Lambda y su Terraform | La probé en local y en AWS, forcé una alarma real y resolví el quality gate del PR #55 |
+| 7 · Documentación | Borradores de la documentación a partir de la bitácora y las decisiones | Revisé y corregí cada documento, completé los datos que faltaban y decidí qué se corrige ahora y qué en la Fase 8 |
+| Todas | Guía paso a paso, consultas puntuales y diagnóstico de errores a partir de los logs | Ejecuté cada paso, revisé cada salida y cada PR, y anoté decisiones, problemas y saldo en la bitácora |
 
 ## Cómo se verificó
 
