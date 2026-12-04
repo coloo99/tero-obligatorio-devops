@@ -2,6 +2,35 @@
 
 Registro de los hallazgos de las herramientas del pipeline de CI (Gitleaks, Semgrep, Trivy) y de los problemas de seguridad del propio pipeline. Cada hallazgo se corrige o se justifica por escrito; ninguno se ignora sin registro.
 
+## Resumen
+
+**Controles en el pipeline** (cada uno es un check requerido para mergear a `main`):
+
+| Control | Herramienta | Qué revisa | Bloquea |
+| --- | --- | --- | --- |
+| secretos | Gitleaks | Código y todo el historial de Git | Cualquier secreto |
+| sast | Semgrep (p/default) | Código de los 6 servicios | Hallazgos de nivel ERROR |
+| sca | Trivy fs | Dependencias de los 6 servicios | CRITICAL y HIGH |
+| imagenes (6) | Trivy image | Cada imagen construida, sistema operativo y librerías | CRITICAL y HIGH |
+| iac | Trivy config | Terraform de `infra/` | CRITICAL y HIGH |
+| calidad | SonarCloud | Código, Dockerfiles, workflows y Terraform | Quality gate (nota A en seguridad del código nuevo) |
+
+Además, ECR escanea cada imagen al subirla y la Lambda `tero-alert-notifier` avisa por mail si encuentra CRITICAL o HIGH.
+
+**Resultado:** todas las vulnerabilidades de dependencias e imágenes se corrigieron (159 en el primer escaneo del 22/11, 3 nuevas el 2/12); no hay ninguna excepción en `.trivyignore`. Los issues de seguridad de SonarCloud en el código se corrigieron (10 en el PR #46, 1 en el PR #55).
+
+**Excepciones vigentes**, todas de infraestructura y por límites del Learner Lab:
+
+| Regla | Recurso | Motivo | En una cuenta real |
+| --- | --- | --- | --- |
+| AWS-0053 | Balanceador público | Es la entrada de la tienda y del admin | Se mantiene; se puede sumar un WAF |
+| AWS-0054 y SonarCloud | Listeners HTTP de los dos balanceadores | Sin dominio ni certificado de ACM | HTTPS con ACM, el 80 redirige al 443 |
+| AWS-0104 | Salida HTTPS de las tareas a internet | Sin NAT ni VPC endpoints, por costo | Tareas privadas con NAT o VPC endpoints |
+| SonarCloud | Balanceadores sin access logs | Necesita un bucket con política para ELB | Access logs en S3 con retención |
+| AWS-0095 y `terraform:S6327` | Topics `tero-alertas` y `tero-notificaciones` sin cifrado | Con `aws/sns` CloudWatch no publica; los avisos no traen datos de Tero | Clave propia de KMS con permiso para CloudWatch |
+
+Cada excepción tiene su `#trivy:ignore:<regla>` junto al recurso o está aceptada en SonarCloud con comentario, y su detalle en las tablas de abajo.
+
 ## Primera corrida (22/11/2026)
 
 Corrida 44976990801 del PR #44. Resultado por job:
