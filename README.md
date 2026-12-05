@@ -106,8 +106,10 @@ En Windows se usa Git Bash para todos los comandos de este README. Para AWS hace
 ## Correr en local
 
 ```bash
-cp .env.example .env     # completar los valores (ver la tabla de variables)
-docker compose up --build
+cp .env.example .env              # completar los valores (ver la tabla de variables)
+openssl rand -base64 32           # valor para ADMIN_JWT_SECRET (32 caracteres o más)
+docker compose up --build -d      # levanta todo en segundo plano
+docker compose ps                 # todos en running y db en healthy
 ```
 
 | Servicio | URL |
@@ -118,12 +120,12 @@ docker compose up --build
 `.env` está en `.gitignore`: nunca se sube al repositorio. PostgreSQL y Redis no exponen puertos hacia afuera; `init-db.sql` crea `catalogdb`, `cartdb` y la tabla del carrito en el primer arranque.
 
 ```bash
+# Tests de integración, con el entorno levantado
+npx newman run tests/newman/tero.postman_collection.json -e tests/newman/local.postman_environment.json
+
 docker compose logs -f <servicio>     # logs de un servicio
 docker compose down                   # detener
 docker compose down -v                # detener y borrar la base (vuelve a correr init-db.sql)
-
-# Tests de integración contra el entorno local
-npx newman run tests/newman/tero.postman_collection.json -e tests/newman/local.postman_environment.json
 ```
 
 ---
@@ -185,53 +187,6 @@ Después hay que confirmar las dos suscripciones que llegan por mail (`tero-aler
 
 ---
 
-## Desplegar
-
-### Con el pipeline (lo normal)
-
-```text
-PR a main → CI (12 jobs + check de SonarCloud) → revisión y merge
-          → CD: ci → publicar 6 imágenes en ECR (tag = SHA corto) → Dev
-                → [aprobación] Test + Newman → [aprobación] Prod
-```
-
-- El CD ([.github/workflows/cd.yml](.github/workflows/cd.yml)) corre en cada push a `main` que cambie código; los cambios que son solo de `docs/` o de `.md` no despliegan. También se puede lanzar a mano desde Actions → CD → Run workflow.
-- Antes del merge hay que cargar las credenciales del día en GitHub; si no, `publicar` falla con `ExpiredToken`.
-- Cada ambiente se despliega con [scripts/cd/desplegar.sh](scripts/cd/desplegar.sh): comprueba que el tag está en ECR, aplica Terraform, corre `db-init` si la base es nueva, espera a que los 6 servicios queden estables con ese tag y prueba `/health` y `/version`.
-- La URL de cada ambiente aparece en la corrida (en el job del ambiente) y con `terraform output alb_url`.
-
-### A mano con Terraform
-
-Para crear o actualizar un ambiente sin el pipeline, con un tag que ya esté en ECR:
-
-```bash
-bash scripts/cd/desplegar.sh dev <tag>
-```
-
-O paso a paso:
-
-```bash
-cd infra/envs
-terraform init
-terraform workspace select -or-create dev
-terraform plan -var-file=dev.tfvars -var "image_tag=<tag>" -out dev.tfplan
-terraform apply dev.tfplan
-# solo la primera vez que se crea la base:
-eval "$(terraform output -raw db_init_command)"
-eval "$(terraform output -raw redeploy_command)"
-terraform output alb_url
-```
-
-| Ambiente | Archivo | VPC | Tareas por servicio | RDS | Logs |
-| --- | --- | --- | --- | --- | --- |
-| dev | `dev.tfvars` | 10.10.0.0/16 | 1 (0,25 vCPU, 512 MiB) | db.t3.micro, sin respaldos | 7 días |
-| test | `test.tfvars` | 10.20.0.0/16 | 1 (0,25 vCPU, 512 MiB) | db.t3.micro, 1 día de respaldo | 14 días |
-| prod | `prod.tfvars` | 10.30.0.0/16 | 2 (0,25 vCPU, 1024 MiB) | db.t3.small, 7 días de respaldo | 30 días |
-
-En una cuenta real, prod iría con `multi_az` y `deletion_protection`; en el Learner Lab quedan apagados para poder destruir el ambiente al final del día.
-
----
-
 ## Operación diaria (Learner Lab)
 
 ### Al empezar
@@ -267,6 +222,56 @@ aws elasticache describe-cache-clusters --query 'CacheClusters[].CacheClusterId'
 ```
 
 Anotar el saldo y **End Lab**. `infra/shared` no se destruye: sin uso no cuesta nada (ECR cobra solo el almacenamiento de las imágenes, que se limita a las últimas 20 por repositorio).
+
+---
+
+## Desplegar
+
+### Con el pipeline (lo normal)
+
+```text
+PR a main → CI (12 jobs + check de SonarCloud) → revisión y merge
+          → CD: ci → publicar 6 imágenes en ECR (tag = SHA corto) → Dev
+                → [aprobación] Test + Newman → [aprobación] Prod
+```
+
+- El CD ([.github/workflows/cd.yml](.github/workflows/cd.yml)) corre en cada push a `main` que cambie código; los cambios que son solo de `docs/` o de `.md` no despliegan. También se puede lanzar a mano desde Actions → CD → Run workflow.
+- Antes del merge hay que cargar las credenciales del día en GitHub; si no, `publicar` falla con `ExpiredToken`.
+- Cada ambiente se despliega con [scripts/cd/desplegar.sh](scripts/cd/desplegar.sh): comprueba que el tag está en ECR, aplica Terraform, corre `db-init` si la base es nueva, espera a que los 6 servicios queden estables con ese tag y prueba `/health` y `/version`.
+- La URL de cada ambiente aparece en la corrida (en el job del ambiente) y con `terraform output alb_url`.
+
+### A mano con Terraform
+
+Para crear o actualizar un ambiente sin el pipeline, con un tag que ya esté en ECR. Requiere las credenciales del día en `~/.aws` (ver Operación diaria → Al empezar). Se corre desde la raíz del repo, con `main` al día:
+
+```bash
+aws sts get-caller-identity --query Arn --output text   # sesión del lab activa
+git checkout main && git pull
+tag=$(git rev-parse --short HEAD)    # SHA corto: el tag que el CD publicó en ECR
+bash scripts/cd/desplegar.sh dev "$tag"
+```
+
+O paso a paso:
+
+```bash
+cd infra/envs
+terraform init
+terraform workspace select -or-create dev
+terraform plan -var-file=dev.tfvars -var "image_tag=<tag>" -out dev.tfplan
+terraform apply dev.tfplan
+# solo la primera vez que se crea la base:
+eval "$(terraform output -raw db_init_command)"
+eval "$(terraform output -raw redeploy_command)"
+terraform output alb_url
+```
+
+| Ambiente | Archivo | VPC | Tareas por servicio | RDS | Logs |
+| --- | --- | --- | --- | --- | --- |
+| dev | `dev.tfvars` | 10.10.0.0/16 | 1 (0,25 vCPU, 512 MiB) | db.t3.micro, sin respaldos | 7 días |
+| test | `test.tfvars` | 10.20.0.0/16 | 1 (0,25 vCPU, 512 MiB) | db.t3.micro, 1 día de respaldo | 14 días |
+| prod | `prod.tfvars` | 10.30.0.0/16 | 2 (0,25 vCPU, 1024 MiB) | db.t3.small, 7 días de respaldo | 30 días |
+
+En una cuenta real, prod iría con `multi_az` y `deletion_protection`; en el Learner Lab quedan apagados para poder destruir el ambiente al final del día.
 
 ---
 
