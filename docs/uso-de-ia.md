@@ -16,6 +16,7 @@
 | 5 · Observabilidad | Código de los logs en JSON y del módulo de observabilidad | Generé tráfico, disparé la alarma de 5xx a propósito y la diagnostiqué con el dashboard y los logs |
 | 6 · Lambda | Código de la Lambda y su Terraform | La probé en local y en AWS, forcé una alarma real y resolví el quality gate del PR #55 |
 | 7 · Documentación | Borradores de la documentación a partir de la bitácora y las decisiones | Revisé y corregí cada documento, completé los datos que faltaban y decidí qué se corrige ahora y qué en la Fase 8 |
+| 8 · Ensayo y entrega | Comandos para corregir los issues de bash; lectura del README contra lo que pasó en el ensayo y redacción de los arreglos; generación de la documentación final en PDF y Word | Comprobé que los scripts corren con bash antes del merge, probé la carga de credenciales desde la rama, aprobé los pases a Test y Prod, seguí el README desde cero en un clon nuevo (local con Newman y Dev con `desplegar.sh`) marcando dónde me trababa, y revisé el diff de los arreglos antes del PR #59 |
 | Todas | Guía paso a paso, consultas puntuales y diagnóstico de errores a partir de los logs | Ejecuté cada paso, revisé cada salida y cada PR, y anoté decisiones, problemas y saldo en la bitácora |
 
 ## Cómo se verificó
@@ -34,6 +35,7 @@ La IA se equivocó varias veces; se detectó al ejecutar o al revisar, y se corr
 - **Escribió que el HTTPS terminaba en el balanceador público,** cuando el Learner Lab no permite dominio ni certificado. Se corrigió en el informe de calidad y en el banco de preguntas (24/11).
 - **Comandos del plan que no funcionaban:** `gh pr close` sin número, y `terraform init -backend=false` para validar sin AWS cuando ya había un backend configurado. Se probaron, fallaron y se corrigieron en el plan.
 - **Dio por vigentes las credenciales de AWS en GitHub** cuando solo se habían renovado las de la PC. El CD falló con `ExpiredToken` y se agregó al plan recargarlas antes de cada merge.
+- **Un README incompleto y un plan con nombres inconsistentes:** el README que se redactó en la Fase 7 no decía cómo generar `ADMIN_JWT_SECRET` ni de dónde sale el tag para desplegar a mano, dejaba `docker compose up` ocupando la terminal y ponía la operación diaria después del despliegue; el plan copiaba al zip un PDF con otro nombre. Se detectó en el ensayo desde cero y revisando el plan (5/12) y se corrigió en el PR #59.
 - **Omisiones del plan:** el job `iac` no figuraba en ningún paso de la Fase 3, faltaban descripciones en 27 variables de Terraform y un comentario de `rds.force_ssl` no coincidía con el código. Se detectaron en las revisiones.
 
 ## Riesgos considerados

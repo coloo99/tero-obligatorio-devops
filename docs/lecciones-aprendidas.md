@@ -48,10 +48,14 @@ Salen de la columna "Problema encontrado y cómo se resolvió" de la [bitácora]
 
 **No todo error rojo es del proyecto.** Un 429 de `mirror.gcr.io` al bajar la base de Trivy y un incidente de GitHub Actions (2/12) frenaron corridas sin que el código tuviera nada mal. Antes de cambiar código hay que leer el log y, si hace falta, githubstatus.com; muchas veces alcanza con relanzar el job.
 
+**Un CD que parece colgado puede estar esperando una aprobación.** El 5/12 la corrida del PR #58 quedó una hora con el job de Test en curso: estaba esperando la aprobación del ambiente, y `gh run view` lo muestra igual que un job corriendo. Se confirma con `gh api .../runs/<id>/pending_deployments` y se aprueba desde la cuenta revisora.
+
 ## Organización del trabajo
 
 **Anotar en el momento ahorra la fase de documentación.** Las decisiones, los hallazgos y la bitácora se escribieron el mismo día en que pasaron. Los ADRs, los informes y estas lecciones salieron de ahí, con fechas y números reales.
 
 **Revisar el plan antes de ejecutarlo.** Varias veces el paso del plan tenía un error (un comando que no cerraba el PR, un job comprometido que no figuraba en ninguna fase, comentarios que no coincidían con el código). Se corrigió el plan en el momento para que el error no se repitiera.
+
+**Seguir el README desde cero encuentra lo que el autor no ve.** En el ensayo del 5/12, con un clon nuevo y solo el README, aparecieron 4 problemas que no se notaban al escribirlo: faltaba cómo generar el secreto del admin, `docker compose up` sin `-d` dejaba la terminal ocupada y no se podía correr Newman, no decía de dónde sale el tag para desplegar a mano y la operación diaria estaba después del despliegue.
 
 **Las tarjetas del tablero se mueven con el trabajo, no al final.** Tres tarjetas quedaron en Todo con el trabajo hecho. Desde entonces cada PR cierra su tarjeta con `Closes #N`.
