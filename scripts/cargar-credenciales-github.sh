@@ -16,7 +16,7 @@ leer() {
 
 for clave in aws_access_key_id aws_secret_access_key aws_session_token; do
   valor=$(leer "$clave")
-  [ -n "$valor" ] || { echo "Falta $clave en $archivo"; exit 1; }
+  [[ -n "$valor" ]] || { echo "Falta $clave en $archivo"; exit 1; }
   printf '%s' "$valor" | gh secret set "$(printf '%s' "$clave" | tr '[:lower:]' '[:upper:]')"
 done
 

@@ -46,13 +46,13 @@ rm -f "$ambiente.tfplan"
 cluster=$(terraform output -raw ecs_cluster)
 url=$(terraform output -raw alb_url)
 
-if [ "$base_nueva" = true ]; then
+if [[ "$base_nueva" = true ]]; then
   echo "== 3. Base nueva: db-init crea catalogdb, cartdb y la tabla del carrito"
   tarea=$(eval "$(terraform output -raw db_init_command)")
   aws ecs wait tasks-stopped --cluster "$cluster" --tasks "$tarea"
   codigo=$(aws ecs describe-tasks --cluster "$cluster" --tasks "$tarea" \
     --query 'tasks[0].containers[0].exitCode' --output text)
-  [ "$codigo" = "0" ] || { echo "db-init terminó con código $codigo (logs en /tero/$ambiente/db-init)"; exit 1; }
+  [[ "$codigo" = "0" ]] || { echo "db-init terminó con código $codigo (logs en /tero/$ambiente/db-init)"; exit 1; }
   echo "   db-init terminó bien; se reinician los servicios que usan la base"
   eval "$(terraform output -raw redeploy_command)"
 else
@@ -78,12 +78,12 @@ echo "== 5. Prueba de humo contra $url"
 # Un balanceador recién creado puede tardar unos minutos en resolver por DNS.
 for i in $(seq 1 30); do
   if curl -fsS "$url/health" > /dev/null 2>&1; then break; fi
-  [ "$i" = 30 ] && { echo "La tienda no responde en $url/health"; exit 1; }
+  [[ "$i" = 30 ]] && { echo "La tienda no responde en $url/health"; exit 1; }
   sleep 10
 done
 
 codigo_http=$(curl -sS -o version.json -w '%{http_code}' "$url/version")
-if [ "$codigo_http" = "200" ]; then
+if [[ "$codigo_http" = "200" ]]; then
   grep -q "\"version\":\"$tag\"" version.json \
     || { echo "/version responde $(cat version.json) y se esperaba $tag"; rm -f version.json; exit 1; }
   echo "   /version: $(cat version.json)"
@@ -92,5 +92,5 @@ else
 fi
 rm -f version.json
 
-[ -n "${GITHUB_OUTPUT:-}" ] && echo "url=$url" >> "$GITHUB_OUTPUT"
+[[ -n "${GITHUB_OUTPUT:-}" ]] && echo "url=$url" >> "$GITHUB_OUTPUT"
 echo "Listo: $ambiente corre $tag en $url"
