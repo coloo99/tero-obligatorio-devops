@@ -55,20 +55,19 @@ En el PR #48 (Fase 3, 28/11/2026) SonarCloud analizó por primera vez el Terrafo
 
 En la Fase 5 (2/12/2026), al probar las alarmas, apareció un defecto de confiabilidad en checkout: confirmar un checkout que no existe (`POST /checkout/<id>/submit`) devuelve **500** en vez de **404**. El servicio detecta el caso (escribe "Checkout not found" en su log) pero tira una excepción genérica que Nest convierte en error interno. Para el usuario es un error del servidor y para el monitoreo cuenta como una falla real: 30 de estos pedidos dispararon la alarma de 5xx (ver `docs/runbooks/alarma-5xx.md`). Corrección propuesta: lanzar `NotFoundException` en ese caso. No se corrigió en esta fase porque se usó para probar la alarma; queda registrado como deuda.
 
-## Estado final (03/12/2026)
+## Estado final (05/12/2026)
 
 El quality gate de `main` está aprobado. Seguridad y mantenibilidad tienen nota A, sin hotspots ni duplicación, sobre 5,2 mil líneas (casi el doble del inicio, por el Terraform, los workflows, los scripts y la Lambda). En los últimos 12 días entraron 2,9 mil líneas nuevas con 0,0 % de duplicación.
 
-Confiabilidad pasó de 31 a 37 issues. Los 31 son los heredados del código original (14 días de antigüedad, severidad media): casi todos de accesibilidad en los `index.html` de ui y admin (campos de formulario sin una etiqueta asociada), más `parseInt` en lugar de `Number.parseInt`, un contexto que no se reutiliza en `catalog/main.go` y una promesa sin `await` en `checkout/src/main.ts`.
+Confiabilidad pasó de 31 a 37 issues el 3/12 y volvió a 31 el 5/12. Los 31 son los heredados del código original (14 días de antigüedad, severidad media): casi todos de accesibilidad en los `index.html` de ui y admin (campos de formulario sin una etiqueta asociada), más `parseInt` en lugar de `Number.parseInt`, un contexto que no se reutiliza en `catalog/main.go` y una promesa sin `await` en `checkout/src/main.ts`.
 
-Los 6 nuevos son del código propio de la Fase 4 y tienen severidad alta: la regla de bash que pide `[[ ]]` en lugar de `[ ]` en las condiciones, 5 veces en `scripts/cd/desplegar.sh` y 1 en `scripts/cargar-credenciales-github.sh`. El gate de `main` siguió aprobado, pero son del proyecto y se corrigen: cambiar `[` por `[[` en las 6 líneas, en un PR aparte durante el ensayo de despliegue desde cero (Fase 8), porque un cambio en `scripts/` dispara el CD.
+Los 6 nuevos son del código propio de la Fase 4 y tienen severidad alta: la regla de bash que pide `[[ ]]` en lugar de `[ ]` en las condiciones, 5 veces en `scripts/cd/desplegar.sh` y 1 en `scripts/cargar-credenciales-github.sh`. El gate de `main` siguió aprobado, pero eran del proyecto y se corrigieron en el PR #58 (5/12): `[` por `[[` en las 6 líneas, después de comprobar que los dos scripts tienen `#!/usr/bin/env bash` y que el workflow los llama con `bash`. El merge disparó el CD y desplegó hasta Prod; el análisis de `main` sobre ese commit (`ded4072`) muestra 31 issues de confiabilidad (`docs/evidencia/fase-8/00-sonar-bash-corregido.png`).
 
 Los 6 issues aceptados son los del Terraform (balanceadores sin access logs y en HTTP, y los dos topics de SNS sin cifrado), todos por límites del Learner Lab y justificados en `seguridad.md`.
 
 ## Recomendaciones
 
-1. Corregir los 6 issues de bash (planificado para la Fase 8).
-2. Corregir los 31 issues de confiabilidad heredados, empezando por la accesibilidad de los formularios, y el 500 de checkout.
-3. Mantener el quality gate sobre código nuevo, para que la deuda no crezca.
-4. Agregar tests unitarios para poder medir cobertura y sumarla al gate.
-5. En una cuenta real, levantar las excepciones de infraestructura (HTTPS, access logs, cifrado de SNS) y revisar los 5 riesgos de dependencias que marca SonarCloud.
+1. Corregir los 31 issues de confiabilidad heredados, empezando por la accesibilidad de los formularios, y el 500 de checkout.
+2. Mantener el quality gate sobre código nuevo, para que la deuda no crezca.
+3. Agregar tests unitarios para poder medir cobertura y sumarla al gate.
+4. En una cuenta real, levantar las excepciones de infraestructura (HTTPS, access logs, cifrado de SNS) y revisar los 5 riesgos de dependencias que marca SonarCloud.
